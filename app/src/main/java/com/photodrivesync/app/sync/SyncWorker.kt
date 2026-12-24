@@ -65,16 +65,17 @@ class SyncWorker(
             return Result.failure()
         }
 
-        var accessToken = authManager.getSilentAccessToken(settings.accountEmail)
-        if (accessToken.isNullOrBlank()) {
-            preferences.setAuthExpired(true)
-            preferences.setLastSyncStatus(
-                System.currentTimeMillis(),
-                "Session Google expirée — reconnecte-toi dans l'appli"
-            )
-            SyncNotifier.notifyReauthRequired(applicationContext)
-            return Result.failure()
-        }
+        var accessToken: String = authManager.getSilentAccessToken(settings.accountEmail)
+            ?.takeIf { it.isNotBlank() }
+            ?: run {
+                preferences.setAuthExpired(true)
+                preferences.setLastSyncStatus(
+                    System.currentTimeMillis(),
+                    "Session Google expirée — reconnecte-toi dans l'appli"
+                )
+                SyncNotifier.notifyReauthRequired(applicationContext)
+                return Result.failure()
+            }
 
         val startedAtMs = System.currentTimeMillis()
         var uploadedThisRun = 0

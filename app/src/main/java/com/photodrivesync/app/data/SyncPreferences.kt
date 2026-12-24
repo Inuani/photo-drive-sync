@@ -44,7 +44,7 @@ class SyncPreferences(private val context: Context) {
             lastSyncTimestampMs = prefs[Keys.LAST_SYNC_TS] ?: 0L,
             lastSyncMessage = prefs[Keys.LAST_SYNC_MSG] ?: "Aucune synchronisation pour l'instant",
             authExpired = prefs[Keys.AUTH_EXPIRED] ?: false,
-            githubRepo = prefs[Keys.GITHUB_REPO] ?: ""
+            githubRepo = prefs[Keys.GITHUB_REPO] ?: "Inuani/photo-drive-sync"
         )
     }
 

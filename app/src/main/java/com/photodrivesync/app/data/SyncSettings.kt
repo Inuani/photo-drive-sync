@@ -13,7 +13,7 @@ data class SyncSettings(
     val lastSyncTimestampMs: Long = 0L,
     val lastSyncMessage: String = "Aucune synchronisation pour l'instant",
     val authExpired: Boolean = false,
-    val githubRepo: String = ""
+    val githubRepo: String = "Inuani/photo-drive-sync"
 ) {
     val isSignedIn: Boolean
         get() = !accountEmail.isNullOrBlank()
