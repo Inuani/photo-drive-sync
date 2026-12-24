@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Clean cloud silhouette with upward sync arrow -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M71.5,46.8C69.7,37.8 61.8,31 52.3,31C44.7,31 38.1,35.3 34.8,41.6C27.1,42.4 21,49 21,57C21,65.5 27.9,72.5 36.5,72.5H70.5C78,72.5 84,66.5 84,59C84,52.2 78.6,46.9 71.5,46.8Z" />
+    <path
+        android:fillColor="#0F4C81"
+        android:pathData="M54,43L43.5,53.5H50.5V65H57.5V53.5H64.5L54,43Z" />
+</vector>

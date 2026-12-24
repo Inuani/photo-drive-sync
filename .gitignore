@@ -1,0 +1,24 @@
+# Gradle & build outputs
+.gradle/
+build/
+app/build/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Local IDE / SDK configuration
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Signing keys (NEVER commit!)
+*.jks
+*.keystore
+*.p12
+keystore.properties
+
+# Logs
+*.log
