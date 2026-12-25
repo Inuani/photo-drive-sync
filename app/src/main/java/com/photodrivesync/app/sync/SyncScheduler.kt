@@ -75,6 +75,7 @@ object SyncScheduler {
             .build()
 
         val request = PeriodicWorkRequestBuilder<SyncWorker>(1, TimeUnit.HOURS)
+            .setInitialDelay(1, TimeUnit.HOURS)
             .setConstraints(constraints)
             .setInputData(workDataOf(SyncWorker.KEY_TRIGGER to SyncWorker.TRIGGER_PERIODIC))
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
@@ -127,6 +128,14 @@ object SyncScheduler {
         wm.cancelUniqueWork(UNIQUE_WATCHER_WORK)
         wm.cancelUniqueWork(UNIQUE_PERIODIC_WORK)
         wm.cancelUniqueWork(UNIQUE_CONTINUATION_WORK)
+    }
+
+    fun cancelActiveSyncs(context: Context) {
+        val wm = WorkManager.getInstance(context.applicationContext)
+        wm.cancelUniqueWork(UNIQUE_MANUAL_WORK)
+        wm.cancelUniqueWork(UNIQUE_CONTINUATION_WORK)
+        wm.cancelUniqueWork(UNIQUE_WATCHER_WORK)
+        wm.cancelUniqueWork(UNIQUE_PERIODIC_WORK)
     }
 
     private fun networkTypeFor(wifiOnly: Boolean): NetworkType {

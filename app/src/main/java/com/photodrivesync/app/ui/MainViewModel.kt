@@ -248,6 +248,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setSyncFromDateIso(isoDate: String) {
+        viewModelScope.launch {
+            SyncScheduler.cancelActiveSyncs(appContext)
+            preferences.setSyncFromDateIso(isoDate)
+            val updated = preferences.current()
+            SyncScheduler.applySettings(appContext, updated)
+            _statusBanner.value = if (isoDate.isBlank()) {
+                "Filtre de date retiré : toutes les photos et vidéos seront synchronisées."
+            } else {
+                "Synchronisation limitée à partir du ${updated.formattedSyncFromDate()}."
+            }
+        }
+    }
+
+    fun stopCurrentSync() {
+        viewModelScope.launch {
+            SyncScheduler.cancelActiveSyncs(appContext)
+            val updated = preferences.current()
+            SyncScheduler.applySettings(appContext, updated)
+            preferences.setLastSyncStatus(
+                System.currentTimeMillis(),
+                "Synchronisation interrompue"
+            )
+            _statusBanner.value = "Synchronisation en cours arrêtée."
+        }
+    }
+
     fun updateDriveFolderName(folderName: String) {
         viewModelScope.launch {
             preferences.setDriveFolderName(folderName)

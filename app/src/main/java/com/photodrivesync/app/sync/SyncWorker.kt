@@ -111,10 +111,12 @@ class SyncWorker(
             }
 
             val alreadyUploaded = uploadedStore.getUploadedKeys()
+            val minEpochSec = settings.minEpochSeconds()
             val pendingMedia = mediaScanner
                 .scanAll(
                     includeVideos = settings.includeVideos,
-                    cameraOnly = settings.cameraOnly
+                    cameraOnly = settings.cameraOnly,
+                    minEpochSec = minEpochSec
                 )
                 .filterNot { it.mediaKey in alreadyUploaded }
 
@@ -133,7 +135,6 @@ class SyncWorker(
 
             for ((index, item) in pendingMedia.withIndex()) {
                 if (isStopped) {
-                    hasMoreRemaining = true
                     break
                 }
 

@@ -26,10 +26,12 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Videocam
@@ -39,6 +41,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -54,6 +58,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -73,8 +78,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.photodrivesync.app.BuildConfig
+import com.photodrivesync.app.data.SyncSettings
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,6 +95,7 @@ fun MainScreen(viewModel: MainViewModel) {
 
     var folderNameDraft by rememberSaveable { mutableStateOf(state.settings.driveFolderName) }
     var repoDraft by rememberSaveable { mutableStateOf(state.settings.githubRepo) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.settings.driveFolderName) {
         if (folderNameDraft != state.settings.driveFolderName) {
@@ -158,6 +167,40 @@ fun MainScreen(viewModel: MainViewModel) {
         permissionLauncher.launch(perms.toTypedArray())
     }
 
+    if (showDatePicker) {
+        val initialMillis = (SyncSettings.parseIsoDate(state.settings.syncFromDateIso) ?: LocalDate.now())
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val selectedMillis = datePickerState.selectedDateMillis
+                        if (selectedMillis != null) {
+                            val selectedDate = Instant.ofEpochMilli(selectedMillis)
+                                .atZone(ZoneOffset.UTC)
+                                .toLocalDate()
+                            viewModel.setSyncFromDateIso(selectedDate.toString())
+                        }
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("Valider")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Annuler")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -202,7 +245,8 @@ fun MainScreen(viewModel: MainViewModel) {
                     } else {
                         viewModel.triggerManualSync()
                     }
-                }
+                },
+                onStopSync = { viewModel.stopCurrentSync() }
             )
 
             // 2. Google Drive Account Card
@@ -283,6 +327,65 @@ fun MainScreen(viewModel: MainViewModel) {
                             enabled = folderNameDraft.trim() != state.settings.driveFolderName
                         ) {
                             Text("OK")
+                        }
+                    }
+
+                    HorizontalDivider()
+
+                    // Start-date cutoff selector (avoids uploading old backlog)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DateRange,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = "Synchroniser à partir du",
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                    Text(
+                                        text = state.settings.formattedSyncFromDate(),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                            FilledTonalButton(onClick = { showDatePicker = true }) {
+                                Text("Choisir")
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { viewModel.setSyncFromDateIso(LocalDate.now().toString()) },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Aujourd'hui")
+                            }
+                            OutlinedButton(
+                                onClick = { viewModel.setSyncFromDateIso("") },
+                                enabled = state.settings.syncFromDateIso.isNotBlank(),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Toutes les dates")
+                            }
                         }
                     }
 
@@ -424,7 +527,8 @@ fun MainScreen(viewModel: MainViewModel) {
 private fun SyncStatusCard(
     state: MainUiState,
     onToggleAutoSync: (Boolean) -> Unit,
-    onSyncNow: () -> Unit
+    onSyncNow: () -> Unit,
+    onStopSync: () -> Unit
 ) {
     val active = state.settings.autoSyncEnabled && state.settings.isSignedIn && !state.settings.authExpired
     Card(
@@ -509,18 +613,48 @@ private fun SyncStatusCard(
                 )
             }
 
-            Button(
-                onClick = onSyncNow,
-                enabled = state.settings.isSignedIn && !state.progress.isRunning,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    imageVector = if (state.progress.isRunning) Icons.Rounded.Sync else Icons.Rounded.CloudUpload,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(if (state.progress.isRunning) "Synchronisation en cours…" else "Synchroniser maintenant")
+            if (state.progress.isRunning) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onSyncNow,
+                        enabled = false,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Sync,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("En cours…")
+                    }
+                    OutlinedButton(onClick = onStopSync) {
+                        Icon(
+                            imageVector = Icons.Rounded.Stop,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Stop")
+                    }
+                }
+            } else {
+                Button(
+                    onClick = onSyncNow,
+                    enabled = state.settings.isSignedIn,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CloudUpload,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Synchroniser maintenant")
+                }
             }
         }
     }

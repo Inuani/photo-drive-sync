@@ -20,6 +20,9 @@ class BootReceiver : BroadcastReceiver() {
         val appContext = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                if (action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+                    SyncScheduler.cancelActiveSyncs(appContext)
+                }
                 val settings = SyncPreferences(appContext).current()
                 SyncScheduler.applySettings(appContext, settings)
             } finally {

@@ -20,6 +20,7 @@ class SyncPreferences(private val context: Context) {
         val INCLUDE_VIDEOS = booleanPreferencesKey("include_videos")
         val CAMERA_ONLY = booleanPreferencesKey("camera_only")
         val ORGANIZE_BY_MONTH = booleanPreferencesKey("organize_by_month")
+        val SYNC_FROM_DATE_ISO = stringPreferencesKey("sync_from_date_iso")
         val DRIVE_FOLDER_NAME = stringPreferencesKey("drive_folder_name")
         val DRIVE_FOLDER_ID = stringPreferencesKey("drive_folder_id")
         val ACCOUNT_EMAIL = stringPreferencesKey("account_email")
@@ -37,6 +38,7 @@ class SyncPreferences(private val context: Context) {
             includeVideos = prefs[Keys.INCLUDE_VIDEOS] ?: true,
             cameraOnly = prefs[Keys.CAMERA_ONLY] ?: false,
             organizeByMonth = prefs[Keys.ORGANIZE_BY_MONTH] ?: false,
+            syncFromDateIso = prefs[Keys.SYNC_FROM_DATE_ISO] ?: SyncSettings.DEFAULT_SYNC_FROM_DATE_ISO,
             driveFolderName = prefs[Keys.DRIVE_FOLDER_NAME] ?: "Phone Backup",
             driveFolderId = prefs[Keys.DRIVE_FOLDER_ID],
             accountEmail = prefs[Keys.ACCOUNT_EMAIL],
@@ -68,6 +70,10 @@ class SyncPreferences(private val context: Context) {
 
     suspend fun setOrganizeByMonth(organizeByMonth: Boolean) {
         context.dataStore.edit { it[Keys.ORGANIZE_BY_MONTH] = organizeByMonth }
+    }
+
+    suspend fun setSyncFromDateIso(isoDate: String) {
+        context.dataStore.edit { it[Keys.SYNC_FROM_DATE_ISO] = isoDate.trim() }
     }
 
     suspend fun setDriveFolderName(folderName: String) {
